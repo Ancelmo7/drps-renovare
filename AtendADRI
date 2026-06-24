@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<title>DRPS Dinâmico - Renovare Quantum</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.0/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/plus-jakarta-sans@5.0.0/index.css">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+<style>
+  * { -webkit-tap-highlight-color: transparent; }
+  html, body { 
+    font-family: 'Inter', sans-serif; 
+    overscroll-behavior: none;
+    background: #0f172a;
+  }
+  .font-display { font-family: 'Plus Jakarta Sans', sans-serif; }
+  
+  /* Mobile frame */
+  .mobile-frame {
+    max-width: 430px;
+    margin: 0 auto;
+    min-height: 100vh;
+    background: #f8fafc;
+    position: relative;
+    overflow-x: hidden;
+  }
+  @media (min-width: 768px) {
+    .mobile-frame {
+      min-height: 100vh;
+      max-height: 100vh;
+      border-left: 1px solid #1e293b;
+      border-right: 1px solid #1e293b;
+      box-shadow: 0 0 60px rgba(59,130,246,0.15);
+    }
+  }
+  
+  /* Screen transitions */
+  .screen {
+    display: none;
+    animation: slideIn 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .screen.active { display: block; }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(20px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(15px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .fade-up { animation: fadeUp 0.5s ease-out forwards; }
+  
+  /* Gradient backgrounds */
+  .bg-gradient-primary {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #3b82f6 100%);
+  }
+  .bg-gradient-warm {
+    background: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%);
+  }
+  .bg-gradient-success {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  }
+  .bg-gradient-soft {
+    background: linear-gradient(180deg, #eff6ff 0%, #f8fafc 100%);
+  }
+  
+  /* Custom inputs */
+  .input-field {
+    width: 100%;
+    padding: 14px 16px;
+    border: 2px solid #e2e8f0;
+    border-radius: 14px;
+    font-size: 15px;
+    transition: all 0.2s;
+    background: white;
+  }
+  .input-field:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 4px rgba(59,130,246,0.1);
+  }
+  
+  /* Likert scale */
+  .likert-option {
+    transition: all 0.2s;
+    cursor: pointer;
+  }
+  .likert-option.selected {
+    background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+    color: white;
+    border-color: #1d4ed8;
+    transform: scale(1.02);
+    box-shadow: 0 8px 20px rgba(59,130,246,0.3);
+  }
+  
+  /* Progress bar */
+  .progress-bar {
+    height: 6px;
+    background: #e2e8f0;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #3b82f6, #10b981);
+    transition: width 0.4s ease;
+  }
+  
+  /* Bottom nav */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 430px;
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(20px);
+    border-top: 1px solid #e2e8f0;
+    z-index: 50;
+  }
+  .nav-item.active {
+    color: #3b82f6;
+  }
+  .nav-item.active .nav-icon {
+    background: #dbeafe;
+  }
+  
+  /* Risk badges */
+  .risk-low { background: #dcfce7; color: #166534; }
+  .risk-medium { background: #fef3c7; color: #92400e; }
+  .risk-high { background: #fee2e2; color: #991b1b; }
+  
+  /* Floating bubbles */
+  .bubble {
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.1);
+    animation: float 6s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0) translateX(0); }
+    50% { transform: translateY(-20px) translateX(10px); }
+  }
+  
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 0; }
+  
+  /* Toast */
+  .toast {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-100px);
+    background: #1e293b;
+    color: white;
+    padding: 12px 20px;
+    border-radius: 12px;
+    font-size: 14px;
+    z-index: 100;
+    transition: transform 0.3s;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  
+  /* Modal */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15,23,42,0.6);
+    backdrop-filter: blur(4px);
+    z-index: 60;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.active { display: flex; }
+  
+  /* Tag */
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    background: #f1f5f9;
+    border-radius: 20px;
+    font-size: 12px;
+    color: #475569;
+  }
+  .tag-remove {
+    cursor: pointer;
+    color: #94a3b8;
+    margin-left: 2px;
+  }
+  
+  /* Card */
+  .card {
+    background: white;
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.03);
+  }
+  
+  /* Button */
+  .btn-primary {
+    background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+    color: white;
+    padding: 14px 24px;
+    border-radius: 14px;
+    font-weight: 600;
+    font-size: 15px;
+    width: 100%;
+    transition: all 0.2s;
+    box-shadow: 0 4px 14px rgba(59,130,246,0.3);
+  }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-primary:disabled { opacity: 0.5; }
+  
+  .btn-secondary {
+    background: white;
+    color: #1e293b;
+    padding: 14px 24px;
+    border-radius: 14px;
+    font-weight: 600;
+    font-size: 15px;
+    border: 2px solid #e2e8f0;
+    width: 100%;
+    transition: all 0.2s;
+  }
+  
+  /* Status indicator */
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .status-dot.active {
+    background: #10b981;
+    box-shadow: 0 0 0 4px rgba(16,185,129,0.2);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 4px rgba(16,185,129,0.2); }
+    50% { box-shadow: 0 0 0 8px rgba(16,185,129,0.05); }
+  }
+</style>
+</head>
+<body>
+
+<div class="mobile-frame" id="app">
+
+  <!-- ============ SPLASH / HOME ============ -->
+  <div class="screen active" id="screen-home">
+    <div class="bg-gradient-primary min-h-screen text-white relative overflow-hidden">
+      <div class="bubble" style="width:200px;height:200px;top:-50px;right:-50px;"></div>
+      <div class="bubble" style="width:150px;height:150px;bottom:100px;left:-40px;animation-delay:2s;"></div>
+      
+      <div class="px-6 pt-16 pb-10 relative z-10">
+        <div class="flex items-center gap-3 mb-2">
+          <div class="w-12 h-12 rounded-2xl bg-white/10 backdrop-blur flex items-center justify-center">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+            </svg>
+          </div>
+          <div>
+            <div class="text-xs text-blue-200 tracking-wider">RENOVARE QUANTUM</div>
+            <div class="font-display font-bold text-xl">DRPS Dinâmico</div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="px-6 pb-10 relative z-10">
+        <h1 class="font-display text-4xl font-bold leading-tight mb-4">
+          Cuidando da <br>
+          <span class="bg-gradient-to-r from-blue-300 to-emerald-300 bg-clip-text text-transparent">saúde mental</span><br>
+          da sua equipe
+        </h1>
+        <p class="text-blue-100 text-base leading-relaxed mb-10">
+          Diagnóstico de Riscos Psicossociais inteligente, anônimo e adaptado à realidade da sua empresa.
+        </p>
+        
+        <div class="space-y-3">
+          <button onclick="navigate('employee-token')" class="w-full bg-white text-slate-900 py-4 rounded-2xl font-semibold flex items-center justify-between px-5 shadow-lg">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              </div>
+              <div class="text-left">
+                <div class="font-semibold">Sou Colaborador</div>
+                <div class="text-xs text-slate-500">Responder questionário</div>
+              </div>
+            </div>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+          
+          <button onclick="navigate('admin-login')" class="w-full bg-white/10 backdrop-blur border border-white/20 text-white py-4 rounded-2xl font-semibold flex items-center justify-between px-5">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M12 15v2m-6 4h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2zm10-10V7a4 4 0 0 0-8 0v4h8z"/></svg>
+              </div>
+              <div class="text-left">
+                <div class="font-semibold">Sou Administrador</div>
+                <div class="text-xs text-blue-200">Gerenciar empresas e dados</div>
+              </div>
+            </div>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+        </div>
+        
+        <div class="mt-10 pt-6 border-t border-white/10 text-center">
+          <div class="flex items-center justify-center gap-2 text-xs text-blue-200">
+            <span class="status-dot active"></span>
+            <span>100% anônimo · LGPD compliant</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ ADMIN LOGIN ============ -->
+  <div class="screen" id="screen-admin-login">
+    <div class="min-h-screen bg-gradient-soft">
+      <div class="bg-gradient-primary px-6 pt-14 pb-10 text-white rounded-b-[32px]">
+        <button onclick="navigate('home')" class="mb-4 text-white/80 flex items-center gap-2 text-sm">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
+          Voltar
+        </button>
+        <h1 class="font-display text-2xl font-bold">Acesso Administrativo</h1>
+        <p class="text-blue-200 text-sm mt-1">Renovare Quantum · Responsável Técnico</p>
+      </div>
+      
+      <div class="px-6 -mt-4 pb-24">
+        <div class="card">
+          <div class="mb-4">
+            <label class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Usuário</label>
+            <input type="text" id="admin-user" class="input-field mt-2" value="admin@renovare.com" placeholder="seu@email.com">
+          </div>
+          <div class="mb-5">
+            <label class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Senha</label>
+            <input type="password" id="admin-pass" class="input-field mt-2" value="renovare2026" placeholder="••••••••">
+          </div>
+          <button onclick="adminLogin()" class="btn-primary">Entrar no Painel</button>
+          <p class="text-xs text-slate-400 text-center mt-4">Demo: admin@renovare.com / renovare2026</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ ADMIN DASHBOARD - LISTA EMPRESAS ============ -->
+  <div class="screen" id="screen-admin-companies">
+    <div class="min-h-screen bg-slate-50 pb-24">
+      <div class="bg-gradient-primary px-6 pt-14 pb-8 text-white">
+        <div class="flex items-center justify-between mb-6">
+          <div>
+            <div class="text-xs text-blue-200">Painel Administrativo</div>
+            <h1 class="font-display text-2xl font-bold">Empresas Clientes</h1>
+          </div>
+          <button onclick="logout()" class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          </button>
+        </div>
+        
+        <div class="grid grid-cols-3 gap-3">
+          <div class="bg-white/10 backdrop-blur rounded-2xl p-3">
+            <div class="text-2xl font-bold" id="stat-companies">0</div>
+            <div class="text-xs text-blue-200">Empresas</div>
+          </div>
+          <div class="bg-white/10 backdrop-blur rounded-2xl p-3">
+            <div class="text-2xl font-bold" id="stat-responses">0</div>
+            <div class="text-xs text-blue-200">Respostas</div>
+          </div>
+          <div class="bg-white/10 backdrop-blur rounded-2xl p-3">
+            <div class="text-2xl font-bold" id="stat-employees">0</div>
+            <div class="text-xs text-blue-200">Colab.</div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="px-6 -mt-2">
+        <button onclick="navigate('company-new')" class="w-full bg-white border-2 border-dashed border-blue-300 text-blue-600 py-4 rounded-2xl font-semibold flex items-center justify-center gap-2 mb-4">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Cadastrar Nova Empresa
+        </button>
+        
+        <div id="companies-list" class="space-y-3"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ CADASTRO NOVA EMPRESA ============ -->
+  <div class="screen" id="screen-company-new">
+    <div class="min-h-screen bg-slate-50 pb-10">
+      <div class="bg-gradient-primary px-6 pt-14 pb-8 text-white rounded-b-[32px]">
+        <button onclick="navigate('admin-companies')" class="mb-4 text-white/80 flex items-center gap-2 text-sm">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
+          Voltar
+        </button>
+        <h1 class="font-display text-2xl font-bold">Nova Empresa Cliente</h1>
+        <p class="text-blue-200 text-sm mt-1">Configure o diagnóstico personalizado</p>
+      </div>
+      
+      <div class="px-6 -mt-4 space-y-4">
+        <div class="card">
+          <div class="flex items-center gap-2 mb-4">
+            <div class="w-7 h-7 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs font-bold">1</div>
+            <h3 class="font-semibold text-slate-800">Dados da Empresa</h3>
+          </div>
+          <div class="space-y-3">
+            <div>
+              <label class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Razão Social / Nome</label>
+              <input type="text" id="c-name" class="input-field mt-1" placeholder="Ex: Acme Indústrias LTDA">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs font-semibold text-slate-500 uppercase tracking-wide">CNPJ</label>
+                <input type="text" id="c-cnpj" class="input-field mt-1" placeholder="00.000.000/0000-00">
+              </div>
+              <div>
+                <label class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Segmento</label>
+                <input type="text" id="c-segment" class="input-field mt-1" placeholder="Ex: Indústria">
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="card">
+          <div class="flex items-center gap-2 mb-4">
+            <div class="w-7 h-7 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs font-bold">2</div>
+            <h3 class="font-semibold text-slate-800">Estrutura Organizacional</h3>
+          </div>
+          <div class="space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Total Funcionários</label>
+                <input type="number" id="c-employees" class="input-field mt-1" placeholder="0">
+              </div>
+              <div>
+                <label class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Postos / Setores</label>
+                <input type="number" id="c-sectors" class="input-field mt-1" placeholder="0">
+              </div>
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Cargos e Funções</label>
+              <div class="mt-2 p-3 bg-slate-50 rounded-xl min-h-[60px]" id="positions-container">
+                <div class="flex flex-wrap gap-2" id="positions-tags"></div>
+                <input type="text" id="c-position-input" class="w-full bg-transparent outline-none text-sm py-1" placeholder="Digite um cargo e pressione Enter...">
+              </div>
+              <p class="text-xs text-slate-400 mt-2">💡 Ex: Operacional, Administrativo, Gerência, Recepção</p>
+            </div>
+          </div>
+        </div>
+        
+        <button onclick="saveCompany()" class="btn-primary flex items-center justify-center gap-2">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          Salvar e Gerar Código de Acesso
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ TOKEN GERADO ============ -->
+  <div class="screen" id="screen-token-generated">
+    <div class="min-h-screen bg-gradient-soft flex flex-col">
+      <div class="bg-gradient-success px-6 pt-14 pb-10 text-white text-center">
+        <div class="w-20 h-20 rounded-full bg-white/20 backdrop-blur flex items-center justify-center mx-auto mb-4">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <h1 class="font-display text-2xl font-bold">Empresa Cadastrada!</h1>
+        <p class="text-emerald-100 text-sm mt-2">Compartilhe o código abaixo com os colaboradores</p>
+      </div>
+      
+      <div class="px-6 -mt-4 flex-1">
+        <div class="card text-center">
+          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Código de Acesso</div>
+          <div class="font-display text-2xl font-bold text-slate-900 bg-slate-50 rounded-2xl py-5 px-4 break-all" id="generated-token">-</div>
+          <p class="text-xs text-slate-500 mt-3">Este código é único e identifica sua empresa no sistema</p>
+          
+          <div class="grid grid-cols-2 gap-3 mt-5">
+            <button onclick="copyToken()" class="btn-secondary flex items-center justify-center gap-2">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              Copiar
+            </button>
+            <button onclick="navigate('admin-companies')" class="btn-primary flex items-center justify-center gap-2">
+              Concluir
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ EMPRESA DETALHE ============ -->
+  <div class="screen" id="screen-company-detail">
+    <div class="min-h-screen bg-slate-50 pb-10">
+      <div class="bg-gradient-primary px-6 pt-14 pb-8 text-white rounded-b-[32px]">
+        <button onclick="navigate('admin-companies')" class="mb-4 text-white/80 flex items-center gap-2 text-sm">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
+          Voltar
+        </button>
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-xs text-blue-200">Empresa Cliente</div>
+            <h1 class="font-display text-xl font-bold" id="detail-name">-</h1>
+          </div>
+          <div class="text-right">
+            <div class="text-xs text-blue-200">Token</div>
+            <div class="font-mono text-sm font-bold" id="detail-token">-</div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="px-6 -mt-4 space-y-3">
+        <div class="card">
+          <h3 class="font-semibold text-slate-800 mb-3">Informações</h3>
+          <div class="space-y-2 text-sm">
+            <div class="flex justify-between"><span class="text-slate-500">CNPJ</span><span class="font-medium" id="detail-cnpj">-</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">Segmento</span><span class="font-medium" id="detail-segment">-</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">Funcionários</span><span class="font-medium" id="detail-employees">-</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">Setores</span><span class="font-medium" id="detail-sectors">-</span></div>
+          </div>
+        </div>
+        
+        <div class="card">
+          <h3 class="font-semibold text-slate-800 mb-3">Cargos Cadastrados</h3>
+          <div class="flex flex-wrap gap-2" id="detail-positions"></div>
+        </div>
+        
+        <button onclick="viewCompanyDashboard()" class="btn-primary flex items-center justify-center gap-2">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"/></svg>
+          Ver Dashboard de Resultados
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ DASHBOARD DE RESULTADOS ============ -->
+  <div class="screen" id="screen-dashboard">
+    <div class="min-h-screen bg-slate-50 pb-10">
+      <div class="bg-gradient-primary px-6 pt-14 pb-8 text-white rounded-b-[32px]">
+        <button onclick="backFromDashboard()" class="mb-4 text-white/80 flex items-center gap-2 text-sm">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
+          Voltar
+        </button>
+        <h1 class="font-display text-2xl font-bold">Painel de Resultados</h1>
+        <p class="text-blue-200 text-sm mt-1" id="dashboard-company-name">-</p>
+      </div>
+      
+      <div class="px-6 -mt-4 space-y-4">
+        <!-- Filtros -->
+        <div class="card">
+          <div class="flex items-center gap-2 mb-3">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+            <h3 class="font-semibold text-slate-800 text-sm">Filtros</h3>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="filter-position" class="input-field text-sm py-2" onchange="renderDashboard()">
+              <option value="">Todos os Cargos</option>
+            </select>
+            <select id="filter-category" class="input-field text-sm py-2" onchange="renderDashboard()">
+              <option value="">Todas Categorias</option>
+            </select>
+          </div>
+        </div>
+        
+        <!-- KPIs -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="card">
+            <div class="text-xs text-slate-500 mb-1">Total Respostas</div>
+            <div class="text-2xl font-bold text-slate-900" id="dash-total">0</div>
+          </div>
+          <div class="card">
+            <div class="text-xs text-slate-500 mb-1">Índice Médio Estresse</div>
+            <div class="text-2xl font-bold" id="dash-stress">-</div>
+          </div>
+        </div>
+        
+        <!-- Gráfico -->
+        <div class="card">
+          <h3 class="font-semibold text-slate-800 mb-3 text-sm">Risco por Categoria</h3>
+          <div style="height:240px;position:relative;">
+            <canvas id="chart-categories"></canvas>
+          </div>
+        </div>
+        
+        <!-- Tabela -->
+        <div class="card">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-semibold text-slate-800 text-sm">Visão por Cargo</h3>
+          </div>
+          <div class="overflow-x-auto -mx-5">
+            <table class="w-full text-xs">
+              <thead>
+                <tr class="text-left text-slate-500 border-b border-slate-100">
+                  <th class="py-2 px-3 font-semibold">Cargo</th>
+                  <th class="py-2 px-3 font-semibold">Qtd</th>
+                  <th class="py-2 px-3 font-semibold">Risco</th>
+                  <th class="py-2 px-3 font-semibold">Estresse</th>
+                  <th class="py-2 px-3 font-semibold">Alerta</th>
+                </tr>
+              </thead>
+              <tbody id="dashboard-table"></tbody>
+            </table>
+          </div>
+        </div>
+        
+        <!-- Ações -->
+        <div class="grid grid-cols-2 gap-3">
+          <button onclick="exportCSV()" class="btn-secondary flex items-center justify-center gap-2 text-sm">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            CSV / Excel
+          </button>
+          <button onclick="exportPDF()" class="btn-primary flex items-center justify-center gap-2 text-sm">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            Laudo PDF
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ COLABORADOR - TOKEN ============ -->
+  <div class="screen" id="screen-employee-token">
+    <div class="min-h-screen bg-gradient-soft">
+      <div class="bg-gradient-primary px-6 pt-14 pb-10 text-white rounded-b-[32px] relative overflow-hidden">
+        <div class="bubble" style="width:150px;height:150px;top:-40px;right:-40px;"></div>
+        <button onclick="navigate('home')" class="mb-4 text-white/80 flex items-center gap-2 text-sm relative z-10">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
+          Voltar
+        </button>
+        <div class="relative z-10">
+          <div class="w-14 h-14 rounded-2xl bg-white/10 backdrop-blur flex items-center justify-center mb-4">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </div>
+          <h1 class="font-display text-2xl font-bold">Validação de Acesso</h1>
+          <p class="text-blue-100 text-sm mt-2 leading-relaxed">Insira o código de acesso fornecido pela sua empresa para iniciar o diagnóstico.</p>
+        </div>
+      </div>
+      
+      <div class="px-6 -mt-4 pb-10">
+        <div class="card">
+          <label class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Código de Acesso</label>
+          <input type="text" id="emp-token" class="input-field mt-2 uppercase" placeholder="Ex: RENOVARE-EMPRESA-2026">
+          <button onclick="validateToken()" class="btn-primary mt-5">Validar e Continuar</button>
+          <p class="text-xs text-slate-400 text-center mt-4">🔒 Seus dados são 100% anônimos</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ COLABORADOR - CARGO ============ -->
+  <div class="screen" id="screen-employee-position">
+    <div class="min-h-screen bg-gradient-soft">
+      <div class="bg-gradient-primary px-6 pt-14 pb-10 text-white rounded-b-[32px]">
+        <h1 class="font-display text-2xl font-bold">Identificação</h1>
+        <p class="text-blue-100 text-sm mt-2" id="welcome-company-name">Bem-vindo(a)!</p>
+      </div>
+      
+      <div class="px-6 -mt-4 pb-10">
+        <div class="card">
+          <div class="w-12 h-12 rounded-2xl bg-blue-100 flex items-center justify-center mb-4">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </div>
+          <h2 class="font-display text-lg font-bold text-slate-900 mb-1">Qual cargo ou função você ocupa?</h2>
+          <p class="text-sm text-slate-500 mb-5">Selecione a opção que melhor descreve sua atuação atual.</p>
+          
+          <select id="emp-position" class="input-field">
+            <option value="">Selecione seu cargo...</option>
+          </select>
+          
+          <button onclick="startQuestionnaire()" class="btn-primary mt-5">Iniciar Questionário</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ QUESTIONÁRIO ============ -->
+  <div class="screen" id="screen-questionnaire">
+    <div class="min-h-screen bg-gradient-soft flex flex-col">
+      <div class="bg-white px-6 pt-12 pb-4 border-b border-slate-100 sticky top-0 z-10">
+        <div class="flex items-center justify-between mb-3">
+          <button onclick="confirmExit()" class="text-slate-500 text-sm flex items-center gap-1">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            Sair
+          </button>
+          <div class="text-xs font-semibold text-slate-500"><span id="q-current">1</span> de <span id="q-total">15</span></div>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="q-progress" style="width:0%"></div>
+        </div>
+      </div>
+      
+      <div class="flex-1 px-6 py-8 flex flex-col">
+        <div class="mb-2">
+          <span class="tag" id="q-category-tag">Categoria</span>
+        </div>
+        <h2 class="font-display text-xl font-bold text-slate-900 leading-snug mb-8" id="q-text">Pergunta</h2>
+        
+        <div class="space-y-3 mt-auto" id="q-options">
+          <!-- Likert options -->
+        </div>
+        
+        <button onclick="nextQuestion()" id="q-next-btn" class="btn-primary mt-6" disabled>
+          Próxima
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="inline ml-1"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ AGRADECIMENTO ============ -->
+  <div class="screen" id="screen-thanks">
+    <div class="min-h-screen bg-gradient-success flex flex-col items-center justify-center text-white px-8 text-center relative overflow-hidden">
+      <div class="bubble" style="width:200px;height:200px;top:-50px;right:-50px;"></div>
+      <div class="bubble" style="width:150px;height:150px;bottom:50px;left:-40px;animation-delay:2s;"></div>
+      
+      <div class="relative z-10 fade-up">
+        <div class="w-24 h-24 rounded-full bg-white/20 backdrop-blur flex items-center justify-center mx-auto mb-6">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        </div>
+        <h1 class="font-display text-3xl font-bold mb-4">Prontinho! 🎉</h1>
+        <p class="text-emerald-50 text-base leading-relaxed mb-8">
+          Suas respostas foram enviadas com sucesso e de forma <strong>100% anônima</strong>. Muito obrigado por nos ajudar a construir um ambiente de trabalho mais saudável e equilibrado.
+        </p>
+        <div class="bg-white/10 backdrop-blur rounded-2xl p-4 mb-6 text-left">
+          <div class="text-xs text-emerald-100 uppercase tracking-wide mb-1">Você já pode</div>
+          <div class="font-semibold">Fechar esta aba com tranquilidade ✨</div>
+        </div>
+        <button onclick="navigate('home')" class="w-full bg-white text-emerald-700 py-4 rounded-2xl font-semibold">
+          Voltar ao Início
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast">Mensagem</div>
+
+</div>
+
+<script>
+// ============ DADOS ============
+const QUESTIONS = [
+  { id: '01', cat: 'Carga de Trabalho', text: 'Sinto que a quantidade de tarefas que recebo é adequada para a minha jornada de trabalho.', inverted: true },
+  { id: '02', cat: 'Carga de Trabalho', text: 'Sinto que o ritmo de trabalho é frenético e deixa pouco tempo para pausas.', inverted: false },
+  { id: '03', cat: 'Autonomia', text: 'Tenho autonomia para decidir como organizar e realizar minhas tarefas diárias.', inverted: true },
+  { id: '04', cat: 'Autonomia', text: 'Sinto que as metas estabelecidas pela empresa são realistas e alcançáveis.', inverted: true },
+  { id: '05', cat: 'Suporte Social', text: 'Quando encontro dificuldades no trabalho, sinto que posso contar com meus colegas.', inverted: true },
+  { id: '06', cat: 'Suporte Social', text: 'Minha liderança imediata oferece o suporte necessário para que eu realize meu trabalho.', inverted: true },
+  { id: '07', cat: 'Liderança', text: 'Sinto que minha liderança comunica claramente as expectativas e mudanças organizacionais.', inverted: true },
+  { id: '08', cat: 'Justiça', text: 'Sinto que sou tratado(a) de forma justa e imparcial em relação aos meus colegas.', inverted: true },
+  { id: '09', cat: 'Recompensa', text: 'Sinto que meu esforço profissional é devidamente reconhecido pela empresa.', inverted: true },
+  { id: '10', cat: 'Clima/Relacionamento', text: 'Sinto que o ambiente de trabalho é respeitoso e livre de conflitos desnecessários.', inverted: true },
+  { id: '11', cat: 'Clima/Relacionamento', text: 'Sinto-me confortável em expressar minhas opiniões no trabalho sem medo de retaliação.', inverted: true },
+  { id: '12', cat: 'Equilíbrio Vida-Trabalho', text: 'Consigo desligar do trabalho ao final do expediente sem que ele continue ocupando meus pensamentos.', inverted: true },
+  { id: '13', cat: 'Equilíbrio Vida-Trabalho', text: 'Sinto que tenho tempo suficiente para minha vida pessoal e descanso fora da empresa.', inverted: true },
+  { id: '14', cat: 'Riscos Críticos', text: 'Sinto-me seguro(a) no ambiente de trabalho, sem receio de situações de violência ou assédio.', inverted: true },
+  { id: '15', cat: 'Engajamento', text: 'Sinto que meu trabalho tem propósito e contribui para os resultados da empresa.', inverted: true }
+];
+
+const LIKERT = [
+  { value: 1, label: 'Discordo totalmente' },
+  { value: 2, label: 'Discordo parcialmente' },
+  { value: 3, label: 'Neutro' },
+  { value: 4, label: 'Concordo parcialmente' },
+  { value: 5, label: 'Concordo totalmente' }
+];
+
+// ============ ESTADO ============
+let state = {
+  companies: JSON.parse(localStorage.getItem('drps_companies') || '[]'),
+  responses: JSON.parse(localStorage.getItem('drps_responses') || '[]'),
+  currentCompany: null,
+  currentPosition: '',
+  currentAnswers: {},
+  currentQuestionIdx: 0,
+  newPositions: [],
+  chartInstance: null
+};
+
+function save() {
+  localStorage.setItem('drps_companies', JSON.stringify(state.companies));
+  localStorage.setItem('drps_responses', JSON.stringify(state.responses));
+}
+
+// ============ NAVEGAÇÃO ============
+function navigate(screenId) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const target = document.getElementById('screen-' + screenId);
+  if (target) target.classList.add('active');
+  window.scrollTo(0, 0);
+  
+  if (screenId === 'admin-companies') renderCompaniesList();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ============ ADMIN ============
+function adminLogin() {
+  const user = document.getElementById('admin-user').value;
+  const pass = document.getElementById('admin-pass').value;
+  if (user === 'admin@renovare.com' && pass === 'renovare2026') {
+    navigate('admin-companies');
+  } else {
+    showToast('Credenciais inválidas');
+  }
+}
+
+function logout() {
+  navigate('home');
+}
+
+function renderCompaniesList() {
+  const totalResponses = state.responses.length;
+  const totalEmployees = state.companies.reduce((s, c) => s + (c.employees || 0), 0);
+  document.getElementById('stat-companies').textContent = state.companies.length;
+  document.getElementById('stat-responses').textContent = totalResponses;
+  document.getElementById('stat-employees').textContent = totalEmployees;
+  
+  const list = document.getElementById('companies-list');
+  if (state.companies.length === 0) {
+    list.innerHTML = `
+      <div class="card text-center py-10">
+        <div class="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-3">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/></svg>
+        </div>
+        <p class="text-slate-500 text-sm">Nenhuma empresa cadastrada ainda</p>
+      </div>`;
+    return;
+  }
+  
+  list.innerHTML = state.companies.map(c => {
+    const responses = state.responses.filter(r => r.companyId === c.id).length;
+    const pct = c.employees > 0 ? Math.round((responses / c.employees) * 100) : 0;
+    return `
+      <div class="card cursor-pointer active:scale-[0.98] transition" onclick="openCompany('${c.id}')">
+        <div class="flex items-start justify-between mb-3">
+          <div class="flex-1">
+            <h3 class="font-bold text-slate-900">${c.name}</h3>
+            <p class="text-xs text-slate-500 mt-0.5">${c.segment} · ${c.cnpj}</p>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/></svg>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-xs">
+          <div class="bg-slate-50 rounded-lg p-2">
+            <div class="text-slate-500">Respostas</div>
+            <div class="font-bold text-slate-900">${responses}</div>
+          </div>
+          <div class="bg-slate-50 rounded-lg p-2">
+            <div class="text-slate-500">Particip.</div>
+            <div class="font-bold text-slate-900">${pct}%</div>
+          </div>
+          <div class="bg-slate-50 rounded-lg p-2">
+            <div class="text-slate-500">Cargos</div>
+            <div class="font-bold text-slate-900">${c.positions.length}</div>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function openCompany(id) {
+  const c = state.companies.find(x => x.id === id);
+  if (!c) return;
+  state.currentCompany = c;
+  document.getElementById('detail-name').textContent = c.name;
+  document.getElementById('detail-token').textContent = c.token;
+  document.getElementById('detail-cnpj').textContent = c.cnpj;
+  document.getElementById('detail-segment').textContent = c.segment;
+  document.getElementById('detail-employees').textContent = c.employees;
+  document.getElementById('detail-sectors').textContent = c.sectors;
+  document.getElementById('detail-positions').innerHTML = c.positions.map(p => 
+    `<span class="tag">${p}</span>`
+  ).join('');
+  navigate('company-detail');
+}
+
+// ============ CADASTRO EMPRESA ============
+document.getElementById('c-position-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.value.trim()) {
+    e.preventDefault();
+    const val = e.target.value.trim();
+    if (!state.newPositions.includes(val)) {
+      state.newPositions.push(val);
+      renderPositionsTags();
+    }
+    e.target.value = '';
+  }
+});
+
+function renderPositionsTags() {
+  const container = document.getElementById('positions-tags');
+  container.innerHTML = state.newPositions.map((p, i) => `
+    <span class="tag bg-blue-100 text-blue-700">
+      ${p}
+      <span class="tag-remove" onclick="removePosition(${i})">✕</span>
+    </span>
+  `).join('');
+}
+
+function removePosition(i) {
+  state.newPositions.splice(i, 1);
+  renderPositionsTags();
+}
+
+function generateToken(name) {
+  const clean = name.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+  const year = new Date().getFullYear();
+  const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
+  return `DRPS-${clean}-${year}${rand}`;
+}
+
+function saveCompany() {
+  const name = document.getElementById('c-name').value.trim();
+  const cnpj = document.getElementById('c-cnpj').value.trim();
+  const segment = document.getElementById('c-segment').value.trim();
+  const employees = parseInt(document.getElementById('c-employees').value) || 0;
+  const sectors = parseInt(document.getElementById('c-sectors').value) || 0;
+  
+  if (!name || !cnpj || !segment) {
+    showToast('Preencha todos os campos obrigatórios');
+    return;
+  }
+  if (state.newPositions.length === 0) {
+    showToast('Adicione pelo menos um cargo');
+    return;
+  }
+  
+  const token = generateToken(name);
+  const company = {
+    id: 'cmp_' + Date.now(),
+    name, cnpj, segment, employees, sectors,
+    positions: [...state.newPositions],
+    token,
+    createdAt: new Date().toISOString()
+  };
+  
+  state.companies.push(company);
+  save();
+  
+  document.getElementById('generated-token').textContent = token;
+  state.newPositions = [];
+  ['c-name','c-cnpj','c-segment','c-employees','c-sectors'].forEach(id => document.getElementById(id).value = '');
+  renderPositionsTags();
+  
+  navigate('token-generated');
+}
+
+function copyToken() {
+  const token = document.getElementById('generated-token').textContent;
+  navigator.clipboard.writeText(token).then(() => showToast('Código copiado!'));
+}
+
+// ============ COLABORADOR ============
+function validateToken() {
+  const token = document.getElementById('emp-token').value.trim().toUpperCase();
+  if (!token) { showToast('Digite o código de acesso'); return; }
+  
+  const company = state.companies.find(c => c.token === token);
+  if (!company) {
+    showToast('Código inválido. Verifique com sua empresa.');
+    return;
+  }
+  
+  state.currentCompany = company;
+  document.getElementById('welcome-company-name').textContent = `Bem-vindo(a) à ${company.name}!`;
+  
+  const select = document.getElementById('emp-position');
+  select.innerHTML = '<option value="">Selecione seu cargo...</option>' + 
+    company.positions.map(p => `<option value="${p}">${p}</option>`).join('');
+  
+  document.getElementById('emp-token').value = '';
+  navigate('employee-position');
+}
+
+function startQuestionnaire() {
+  const pos = document.getElementById('emp-position').value;
+  if (!pos) { showToast('Selecione seu cargo'); return; }
+  state.currentPosition = pos;
+  state.currentAnswers = {};
+  state.currentQuestionIdx = 0;
+  renderQuestion();
+  navigate('questionnaire');
+}
+
+function renderQuestion() {
+  const q = QUESTIONS[state.currentQuestionIdx];
+  document.getElementById('q-current').textContent = state.currentQuestionIdx + 1;
+  document.getElementById('q-total').textContent = QUESTIONS.length;
+  document.getElementById('q-progress').style.width = ((state.currentQuestionIdx) / QUESTIONS.length * 100) + '%';
+  document.getElementById('q-text').textContent = q.text;
+  document.getElementById('q-category-tag').textContent = q.cat;
+  
+  const options = document.getElementById('q-options');
+  options.innerHTML = LIKERT.map(l => `
+    <div class="likert-option border-2 border-slate-200 rounded-2xl p-4 flex items-center gap-3 ${state.currentAnswers[q.id] === l.value ? 'selected' : ''}" onclick="selectLikert(${l.value})">
+      <div class="w-8 h-8 rounded-full border-2 ${state.currentAnswers[q.id] === l.value ? 'border-white bg-white/20' : 'border-slate-300'} flex items-center justify-center font-bold text-sm">
+        ${l.value}
+      </div>
+      <div class="flex-1 text-sm font-medium">${l.label}</div>
+    </div>
+  `).join('');
+  
+  const btn = document.getElementById('q-next-btn');
+  btn.disabled = !state.currentAnswers[q.id];
+  btn.innerHTML = state.currentQuestionIdx === QUESTIONS.length - 1 
+    ? 'Enviar Respostas <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="inline ml-1"><polyline points="20 6 9 17 4 12"/></svg>'
+    : 'Próxima <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="inline ml-1"><path d="M5 12h14M12 5l7 7-7 7"/></svg>';
+}
+
+function selectLikert(val) {
+  const q = QUESTIONS[state.currentQuestionIdx];
+  state.currentAnswers[q.id] = val;
+  renderQuestion();
+}
+
+function nextQuestion() {
+  if (state.currentQuestionIdx < QUESTIONS.length - 1) {
+    state.currentQuestionIdx++;
+    renderQuestion();
+  } else {
+    submitAnswers();
+  }
+}
+
+function submitAnswers() {
+  const response = {
+    id: 'res_' + Date.now(),
+    companyId: state.currentCompany.id,
+    companyName: state.currentCompany.name,
+    position: state.currentPosition,
+    answers: { ...state.currentAnswers },
+    submittedAt: new Date().toISOString()
+  };
+  state.responses.push(response);
+  save();
+  navigate('thanks');
+}
+
+function confirmExit() {
+  if (confirm('Tem certeza que deseja sair? Suas respostas não salvas serão perdidas.')) {
+    navigate('home');
+  }
+}
+
+// ============ DASHBOARD ============
+function viewCompanyDashboard() {
+  document.getElementById('dashboard-company-name').textContent = state.currentCompany.name;
+  
+  // Filtros
+  const posFilter = document.getElementById('filter-position');
+  posFilter.innerHTML = '<option value="">Todos os Cargos</option>' + 
+    state.currentCompany.positions.map(p => `<option value="${p}">${p}</option>`).join('');
+  
+  const cats = [...new Set(QUESTIONS.map(q => q.cat))];
+  const catFilter = document.getElementById('filter-category');
+  catFilter.innerHTML = '<option value="">Todas Categorias</option>' + 
+    cats.map(c => `<option value="${c}">${c}</option>`).join('');
+  
+  navigate('dashboard');
+  setTimeout(renderDashboard, 100);
+}
+
+function backFromDashboard() {
+  if (state.currentCompany) navigate('company-detail');
+  else navigate('admin-companies');
+}
+
+function calcRiskScore(answers, filterCat) {
+  const qs = QUESTIONS.filter(q => !filterCat || q.cat === filterCat);
+  let total = 0, count = 0;
+  qs.forEach(q => {
+    const v = answers[q.id];
+    if (v) {
+      // Normaliza para 0-100 onde 100 = máximo risco
+      let risk;
+      if (q.inverted) risk = ((6 - v) / 4) * 100;
+      else risk = ((v - 1) / 4) * 100;
+      total += risk;
+      count++;
+    }
+  });
+  return count > 0 ? total / count : 0;
+}
+
+function getRiskLevel(score) {
+  if (score >= 70) return { level: 'Alto', class: 'risk-high', emoji: '🔴' };
+  if (score >= 40) return { level: 'Médio', class: 'risk-medium', emoji: '🟡' };
+  return { level: 'Baixo', class: 'risk-low', emoji: '🟢' };
+}
+
+function getTopRisk(answers) {
+  const cats = [...new Set(QUESTIONS.map(q => q.cat))];
+  let maxScore = 0, maxCat = '';
+  cats.forEach(cat => {
+    const score = calcRiskScore(answers, cat);
+    if (score > maxScore) { maxScore = score; maxCat = cat; }
+  });
+  return { cat: maxCat, score: maxScore };
+}
+
+function renderDashboard() {
+  if (!state.currentCompany) return;
+  
+  const posFilter = document.getElementById('filter-position').value;
+  const catFilter = document.getElementById('filter-category').value;
+  
+  let responses = state.responses.filter(r => r.companyId === state.currentCompany.id);
+  if (posFilter) responses = responses.filter(r => r.position === posFilter);
+  
+  document.getElementById('dash-total').textContent = responses.length;
+  
+  if (responses.length === 0) {
+    document.getElementById('dash-stress').textContent = '-';
+    document.getElementById('dash-stress').className = 'text-2xl font-bold text-slate-400';
+    document.getElementById('dashboard-table').innerHTML = '<tr><td colspan="5" class="text-center py-6 text-slate-400 text-xs">Nenhuma resposta ainda</td></tr>';
+    if (state.chartInstance) state.chartInstance.destroy();
+    return;
+  }
+  
+  // Índice médio
+  const avgStress = responses.reduce((s, r) => s + calcRiskScore(r.answers, catFilter), 0) / responses.length;
+  const stressEl = document.getElementById('dash-stress');
+  stressEl.textContent = Math.round(avgStress) + '%';
+  const riskInfo = getRiskLevel(avgStress);
+  stressEl.className = 'text-2xl font-bold ' + (avgStress >= 70 ? 'text-red-600' : avgStress >= 40 ? 'text-amber-600' : 'text-emerald-600');
+  
+  // Gráfico por categoria
+  const cats = [...new Set(QUESTIONS.map(q => q.cat))];
+  const catScores = cats.map(cat => {
+    const avg = responses.reduce((s, r) => s + calcRiskScore(r.answers, cat), 0) / responses.length;
+    return { cat, score: avg };
+  });
+  
+  if (state.chartInstance) state.chartInstance.destroy();
+  const ctx = document.getElementById('chart-categories').getContext('2d');
+  state.chartInstance = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: catScores.map(c => c.cat.length > 14 ? c.cat.slice(0,12)+'...' : c.cat),
+      datasets: [{
+        data: catScores.map(c => Math.round(c.score)),
+        backgroundColor: catScores.map(c => c.score >= 70 ? '#ef4444' : c.score >= 40 ? '#f59e0b' : '#10b981'),
+        borderRadius: 8,
+        barThickness: 20
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, max: 100, grid: { color: '#f1f5f9' }, ticks: { callback: v => v + '%' } },
+        x: { grid: { display: false }, ticks: { font: { size: 10 } } }
+      }
+    }
+  });
+  
+  // Tabela por cargo
+  const positions = [...new Set(responses.map(r => r.position))];
+  const tbody = document.getElementById('dashboard-table');
+  tbody.innerHTML = positions.map(pos => {
+    const posResponses = responses.filter(r => r.position === pos);
+    const avg = posResponses.reduce((s, r) => s + calcRiskScore(r.answers, catFilter), 0) / posResponses.length;
+    const risk = getRiskLevel(avg);
+    const topRisk = getTopRisk(posResponses.reduce((acc, r) => {
+      QUESTIONS.forEach(q => {
+        if (!acc[q.id]) acc[q.id] = [];
+        acc[q.id].push(r.answers[q.id]);
+      });
+      return acc;
+    }, {}).length ? posResponses[0].answers : {});
+    
+    // Recalcula top risk corretamente
+    const catAvg = {};
+    cats.forEach(cat => {
+      catAvg[cat] = posResponses.reduce((s, r) => s + calcRiskScore(r.answers, cat), 0) / posResponses.length;
+    });
+    const topCat = Object.entries(catAvg).sort((a,b) => b[1]-a[1])[0];
+    const critical = avg >= 70;
+    const alertText = critical ? `Sim (${topCat[0].split('/')[0].trim()})` : 'Não';
+    
+    return `
+      <tr class="border-b border-slate-50">
+        <td class="py-3 px-3 font-medium text-slate-900">${pos}</td>
+        <td class="py-3 px-3 text-slate-600">${posResponses.length}</td>
+        <td class="py-3 px-3"><span class="text-xs">${topCat[0]}</span></td>
+        <td class="py-3 px-3"><span class="px-2 py-1 rounded-lg text-xs font-bold ${risk.class}">${risk.level} (${Math.round(avg)}%)</span></td>
+        <td class="py-3 px-3 text-xs ${critical ? 'text-red-600 font-bold' : 'text-slate-400'}">${alertText}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+// ============ EXPORTAÇÃO ============
+function exportCSV() {
+  if (!state.currentCompany) return;
+  const responses = state.responses.filter(r => r.companyId === state.currentCompany.id);
+  if (responses.length === 0) { showToast('Sem respostas para exportar'); return; }
+  
+  const headers = ['ID', 'Cargo', 'Data', ...QUESTIONS.map(q => `${q.id}-${q.cat}`), 'Índice Estresse'];
+  const rows = responses.map(r => {
+    const stress = Math.round(calcRiskScore(r.answers));
+    return [r.id, r.position, new Date(r.submittedAt).toLocaleString('pt-BR'), 
+      ...QUESTIONS.map(q => r.answers[q.id] || ''), stress];
+  });
+  
+  const csv = [headers, ...rows].map(r => r.map(c => `"${c}"`).join(';')).join('\n');
+  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `DRPS_${state.currentCompany.name.replace(/\s/g,'_')}_${Date.now()}.csv`;
+  a.click();
+  showToast('CSV exportado!');
+}
+
+function exportPDF() {
+  if (!state.currentCompany) return;
+  const responses = state.responses.filter(r => r.companyId === state.currentCompany.id);
+  if (responses.length === 0) { showToast('Sem respostas para exportar'); return; }
+  
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  
+  // Header
+  doc.setFillColor(15, 23, 42);
+  doc.rect(0, 0, 210, 40, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(20);
+  doc.setFont('helvetica', 'bold');
+  doc.text('LAUDO DRPS - Renovare Quantum', 14, 18);
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+  doc.text(`Empresa: ${state.currentCompany.name}`, 14, 28);
+  doc.text(`Emitido em: ${new Date().toLocaleString('pt-BR')}`, 14, 34);
+  
+  doc.setTextColor(30, 41, 59);
+  doc.setFontSize(14);
+  doc.setFont('helvetica', 'bold');
+  doc.text('Resumo Executivo', 14, 55);
+  
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+  const avgStress = responses.reduce((s, r) => s + calcRiskScore(r.answers), 0) / responses.length;
+  const risk = getRiskLevel(avgStress);
+  
+  doc.text(`Total de Respostas: ${responses.length}`, 14, 65);
+  doc.text(`Índice Médio de Estresse: ${Math.round(avgStress)}% (${risk.level})`, 14, 72);
+  doc.text(`Segmento: ${state.currentCompany.segment}`, 14, 79);
+  
+  // Tabela por cargo
+  doc.setFontSize(14);
+  doc.setFont('helvetica', 'bold');
+  doc.text('Análise por Cargo/Função', 14, 95);
+  
+  const cats = [...new Set(QUESTIONS.map(q => q.cat))];
+  const positions = [...new Set(responses.map(r => r.position))];
+  const tableData = positions.map(pos => {
+    const posRes = responses.filter(r => r.position === pos);
+    const avg = posRes.reduce((s, r) => s + calcRiskScore(r.answers), 0) / posRes.length;
+    const r = getRiskLevel(avg);
+    const catAvg = {};
+    cats.forEach(cat => { catAvg[cat] = posRes.reduce((s, rr) => s + calcRiskScore(rr.answers, cat), 0) / posRes.length; });
+    const topCat = Object.entries(catAvg).sort((a,b) => b[1]-a[1])[0];
+    return [pos, posRes.length, topCat[0], `${r.level} (${Math.round(avg)}%)`, avg >= 70 ? 'SIM' : 'Não'];
+  });
+  
+  doc.autoTable({
+    startY: 100,
+    head: [['Cargo', 'Qtd', 'Risco Predominante', 'Índice Estresse', 'Alerta Crítico']],
+    body: tableData,
+    theme: 'striped',
+    headStyles: { fillColor: [59, 130, 246], textColor: 255 },
+    styles: { fontSize: 9 }
+  });
+  
+  // Rodapé
+  const finalY = doc.lastAutoTable.finalY + 15;
+  doc.setFontSize(8);
+  doc.setTextColor(100);
+  doc.text('Documento confidencial - Renovare Quantum - Diagnóstico de Riscos Psicossociais', 14, finalY);
+  doc.text('LGPD Compliant · Dados 100% anônimos', 14, finalY + 5);
+  
+  doc.save(`Laudo_DRPS_${state.currentCompany.name.replace(/\s/g,'_')}.pdf`);
+  showToast('PDF gerado!');
+}
+
+// ============ INIT ============
+// Seed demo data se vazio
+if (state.companies.length === 0) {
+  const demoCompany = {
+    id: 'cmp_demo',
+    name: 'Acme Indústrias LTDA',
+    cnpj: '12.345.678/0001-90',
+    segment: 'Indústria Metalúrgica',
+    employees: 120,
+    sectors: 5,
+    positions: ['Operacional / Produção', 'Administrativo / SAC', 'Gerência / Vendas', 'Logística', 'Manutenção'],
+    token: 'DRPS-ACMEINDUSTRI-2026A1B2',
+    createdAt: new Date().toISOString()
+  };
+  state.companies.push(demoCompany);
+  
+  // Respostas demo
+  const demoResponses = [];
+  const positions = demoCompany.positions;
+  for (let i = 0; i < 65; i++) {
+    const pos = positions[Math.floor(Math.random() * positions.length)];
+    const answers = {};
+    QUESTIONS.forEach(q => {
+      // Simula padrões: Operacional tem mais estresse
+      let base = 3;
+      if (pos.includes('Operacional')) base = 2;
+      else if (pos.includes('Gerência')) base = 2.5;
+      else if (pos.includes('Administrativo')) base = 3.5;
+      answers[q.id] = Math.max(1, Math.min(5, Math.round(base + (Math.random() * 2 - 1))));
+    });
+    demoResponses.push({
+      id: 'res_demo_' + i,
+      companyId: demoCompany.id,
+      companyName: demoCompany.name,
+      position: pos,
+      answers,
+      submittedAt: new Date(Date.now() - Math.random() * 30 * 86400000).toISOString()
+    });
+  }
+  state.responses = demoResponses;
+  save();
+}
+
+renderPositionsTags();
+</script>
+
+</body>
+</html>
+
+
